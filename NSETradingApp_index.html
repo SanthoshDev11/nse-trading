@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1117">
+<title>NSE Trading Pro</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+  body{background:#0d1117;color:#e6edf3;font-size:14px;user-select:none}
+  .app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:480px;margin:0 auto;position:relative}
+
+  /* STATUS BAR */
+  .status-bar{background:#010409;padding:6px 16px 4px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#8b949e;flex-shrink:0}
+  .sb-live{display:flex;align-items:center;gap:5px;color:#3fb950;font-weight:600}
+  .sb-dot{width:6px;height:6px;border-radius:50%;background:#3fb950;animation:blink 1.5s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+  /* HEADER */
+  .header{background:#161b22;border-bottom:1px solid #21262d;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+  .h-logo{font-size:17px;font-weight:700;letter-spacing:-0.3px}
+  .h-logo span{color:#58a6ff}
+  .h-capital{background:#0f2233;border:1px solid #1f4976;border-radius:8px;padding:5px 10px;font-size:12px;color:#79c0ff;font-weight:600}
+
+  /* TICKER */
+  .ticker{background:#010409;border-bottom:1px solid #21262d;padding:7px 0;overflow:hidden;flex-shrink:0;position:relative}
+  .ticker-track{display:flex;gap:0;white-space:nowrap;animation:scroll 30s linear infinite}
+  .ticker-track:hover{animation-play-state:paused}
+  @keyframes scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+  .tick{display:inline-flex;align-items:center;gap:8px;padding:0 18px;border-right:1px solid #21262d;font-size:12px}
+  .tick-sym{color:#8b949e;font-weight:500}
+  .tick-price{font-weight:700}
+  .tick-chg{font-size:10px}
+  .up{color:#3fb950}.dn{color:#f85149}.neu{color:#8b949e}
+
+  /* TABS */
+  .tabs{display:flex;background:#0d1117;border-bottom:1px solid #21262d;flex-shrink:0}
+  .tab{flex:1;padding:11px 4px 9px;text-align:center;font-size:11px;font-weight:600;cursor:pointer;color:#8b949e;border-bottom:2px solid transparent;transition:all .2s;letter-spacing:.3px;text-transform:uppercase}
+  .tab.active{color:#58a6ff;border-bottom-color:#58a6ff}
+  .tab-icon{font-size:16px;display:block;margin-bottom:2px}
+
+  /* CONTENT */
+  .content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:#0d1117}
+  .content::-webkit-scrollbar{width:2px}
+  .content::-webkit-scrollbar-thumb{background:#21262d}
+  .page{padding:12px;display:none}
+  .page.active{display:block}
+
+  /* SYMBOL SELECTOR */
+  .sym-scroll{display:flex;gap:7px;overflow-x:auto;padding-bottom:5px;margin-bottom:14px}
+  .sym-scroll::-webkit-scrollbar{height:2px}
+  .sym-scroll::-webkit-scrollbar-thumb{background:#21262d;border-radius:2px}
+  .sym-chip{flex-shrink:0;padding:6px 13px;border-radius:20px;border:1px solid #30363d;background:#161b22;color:#8b949e;font-size:12px;cursor:pointer;transition:all .15s;font-weight:500}
+  .sym-chip.active{background:#0f2233;border-color:#58a6ff;color:#58a6ff;font-weight:700}
+
+  /* PRICE HERO */
+  .price-hero{background:#161b22;border:1px solid #21262d;border-radius:14px;padding:16px;margin-bottom:12px}
+  .ph-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+  .ph-name{font-size:13px;color:#8b949e;font-weight:500;margin-bottom:3px}
+  .ph-price{font-size:28px;font-weight:800;letter-spacing:-0.5px;color:#e6edf3}
+  .ph-change{text-align:right}
+  .ph-pct{font-size:18px;font-weight:700}
+  .ph-abs{font-size:12px;color:#8b949e;margin-top:2px}
+  .ph-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid #21262d}
+  .phs{text-align:center}
+  .phs-l{font-size:10px;color:#8b949e;margin-bottom:3px;text-transform:uppercase;letter-spacing:.3px}
+  .phs-v{font-size:13px;font-weight:600;color:#e6edf3}
+
+  /* SIGNAL BOX */
+  .signal-box{border-radius:14px;padding:14px 16px;margin-bottom:12px;border:1px solid}
+  .sig-ce{background:#071e0f;border-color:#238636}
+  .sig-pe{background:#1f0505;border-color:#da3633}
+  .sig-wait{background:#161b22;border-color:#30363d}
+  .sig-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .sig-title{font-size:15px;font-weight:800;letter-spacing:.3px}
+  .badge{padding:3px 9px;border-radius:12px;font-size:10px;font-weight:700;letter-spacing:.5px}
+  .b-ce{background:#0d3320;color:#3fb950;border:1px solid #238636}
+  .b-pe{background:#3d0a0a;color:#f85149;border:1px solid #da3633}
+  .b-wait{background:#1c2128;color:#8b949e;border:1px solid #30363d}
+  .sig-detail{font-size:12px;color:#8b949e;line-height:1.8}
+  .sig-detail strong{color:#e6edf3;font-weight:600}
+
+  /* EXIT ALERT */
+  .exit-box{background:#0f0c00;border:1px solid #9e6a03;border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
+  .exit-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+  .exit-text{font-size:12px;color:#d29922;line-height:1.6}
+  .exit-text strong{color:#f0c040}
+
+  /* INDICATORS */
+  .ind-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .ind-card{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:10px 12px}
+  .ind-l{font-size:10px;color:#8b949e;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+  .ind-v{font-size:16px;font-weight:700}
+  .ind-sub{font-size:10px;margin-top:2px}
+  .c-green{color:#3fb950}.c-red{color:#f85149}.c-yellow{color:#d29922}.c-blue{color:#58a6ff}.c-gray{color:#8b949e}
+
+  /* CHART */
+  .chart-card{background:#161b22;border:1px solid #21262d;border-radius:14px;padding:12px;margin-bottom:12px}
+  .cc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .cc-title{font-size:13px;font-weight:600;color:#e6edf3}
+  .tf-row{display:flex;gap:4px}
+  .tf{padding:4px 9px;border-radius:6px;border:1px solid #30363d;background:transparent;color:#8b949e;font-size:11px;cursor:pointer;font-weight:500;transition:all .15s}
+  .tf.active{background:#0f2233;border-color:#58a6ff;color:#58a6ff}
+
+  /* OPTIONS TAB */
+  .oc-header{display:grid;grid-template-columns:1fr auto 1fr;background:#161b22;border:1px solid #21262d;border-radius:10px 10px 0 0;padding:8px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#8b949e;margin-bottom:0}
+  .oc-row{display:grid;grid-template-columns:1fr auto 1fr;border:1px solid #21262d;border-top:none;padding:10px;transition:background .15s;cursor:pointer}
+  .oc-row:last-child{border-radius:0 0 10px 10px}
+  .oc-row.atm{background:#071520;border-color:#1f4976}
+  .oc-row:hover{background:#0f1923}
+  .oc-ce{font-size:14px;font-weight:700;color:#3fb950}
+  .oc-pe{font-size:14px;font-weight:700;color:#f85149;text-align:right}
+  .oc-strike{text-align:center;font-size:12px;font-weight:600;color:#e6edf3}
+  .oc-strike-label{font-size:10px;color:#58a6ff;display:block;margin-top:1px}
+  .oc-sub{font-size:10px;color:#8b949e;display:block;margin-top:1px}
+
+  /* TRADE CARD */
+  .trade-card{background:#161b22;border:1px solid #21262d;border-radius:14px;padding:14px;margin-top:12px;margin-bottom:12px}
+  .tc-title{font-size:13px;font-weight:600;color:#8b949e;margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px}
+  .tc-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #0d1117;font-size:13px}
+  .tc-row:last-child{border-bottom:none}
+  .tc-key{color:#8b949e}
+  .tc-val{color:#e6edf3;font-weight:500}
+
+  /* BUTTONS */
+  .btn-row{display:flex;gap:8px;margin-bottom:8px}
+  .btn{flex:1;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;transition:all .1s;letter-spacing:.3px}
+  .btn:active{transform:scale(.97)}
+  .btn-buy{background:#238636;color:#fff}
+  .btn-sell{background:#da3633;color:#fff}
+  .btn-exit{background:#161b22;border:1.5px solid #58a6ff;color:#58a6ff;flex:none;width:100%}
+
+  /* POSITIONS */
+  .pnl-banner{border-radius:14px;padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .pnl-pos{background:#071e0f;border:1px solid #238636}
+  .pnl-neg{background:#1f0505;border:1px solid #da3633}
+  .pnl-neu{background:#161b22;border:1px solid #21262d}
+  .pnl-label{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+  .pnl-val{font-size:26px;font-weight:800;letter-spacing:-0.5px}
+  .pnl-sub{font-size:11px;color:#8b949e;margin-top:2px}
+  .pos-card{background:#161b22;border:1px solid #21262d;border-radius:12px;padding:13px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .pc-left{}
+  .pc-sym{font-size:14px;font-weight:700;color:#e6edf3}
+  .pc-meta{font-size:11px;color:#8b949e;margin-top:3px;line-height:1.6}
+  .pc-right{text-align:right}
+  .pc-pnl{font-size:16px;font-weight:800}
+  .pc-ltp{font-size:11px;color:#8b949e;margin-top:2px}
+
+  /* TRADE LOG */
+  .log-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #161b22;font-size:12px}
+  .log-item:last-child{border-bottom:none}
+  .li-sym{font-weight:600;color:#e6edf3}
+  .li-time{color:#8b949e;font-size:11px;margin-top:2px}
+  .li-pnl{font-weight:700}
+
+  /* SECTION */
+  .section-head{font-size:11px;color:#8b949e;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;margin-top:4px}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(30px);background:#1c2128;border:1px solid #30363d;border-radius:10px;padding:10px 18px;font-size:13px;color:#e6edf3;font-weight:500;opacity:0;transition:all .3s;z-index:999;white-space:nowrap;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* MISC */
+  .divider{height:1px;background:#21262d;margin:8px 0}
+  .empty{text-align:center;padding:40px 20px;color:#8b949e;font-size:13px}
+  .tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.3px}
+  .tag-ce{background:#0d3320;color:#3fb950}
+  .tag-pe{background:#3d0a0a;color:#f85149}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="sb-live"><div class="sb-dot"></div>LIVE SIM</div>
+    <div id="sessionTime">--:-- IST</div>
+    <div id="sessionStatus" style="font-weight:600"></div>
+  </div>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="h-logo">NSE <span>Trading</span> Pro</div>
+    <div class="h-capital" id="capitalDisplay">₹ 50,000</div>
+  </div>
+
+  <!-- TICKER -->
+  <div class="ticker">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" onclick="gotoTab('dashboard')">
+      <span class="tab-icon">📊</span>SIGNALS
+    </div>
+    <div class="tab" onclick="gotoTab('options')">
+      <span class="tab-icon">⚡</span>OPTIONS
+    </div>
+    <div class="tab" onclick="gotoTab('positions')">
+      <span class="tab-icon">💼</span>POSITIONS
+    </div>
+    <div class="tab" onclick="gotoTab('pnl')">
+      <span class="tab-icon">📈</span>P&amp;L
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="sym-scroll" id="symScroll"></div>
+      <div id="priceHero"></div>
+      <div id="signalBox"></div>
+      <div id="exitAlert"></div>
+      <div class="ind-row" id="indRow"></div>
+      <div class="chart-card">
+        <div class="cc-head">
+          <span class="cc-title">Price Chart</span>
+          <div class="tf-row">
+            <button class="tf active" onclick="setTF('1m',this)">1M</button>
+            <button class="tf" onclick="setTF('5m',this)">5M</button>
+            <button class="tf" onclick="setTF('15m',this)">15M</button>
+          </div>
+        </div>
+        <div style="position:relative;height:170px">
+          <canvas id="priceChart" role="img" aria-label="Price chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- OPTIONS -->
+    <div class="page" id="page-options">
+      <div class="sym-scroll" id="symScrollOpts"></div>
+      <div id="optionsChain"></div>
+      <div id="tradeCard"></div>
+      <div class="btn-row" id="tradeButtons" style="display:none">
+        <button class="btn btn-buy" id="btnBuyCE" onclick="placeOrder('CE')">BUY CE</button>
+        <button class="btn btn-sell" id="btnBuyPE" onclick="placeOrder('PE')">BUY PE</button>
+      </div>
+      <button class="btn btn-exit" onclick="exitAll()" style="display:none" id="btnExitAll">EXIT ALL POSITIONS</button>
+    </div>
+
+    <!-- POSITIONS -->
+    <div class="page" id="page-positions">
+      <div id="pnlBanner"></div>
+      <div class="section-head">Open Positions</div>
+      <div id="openPositions"></div>
+      <div class="section-head" style="margin-top:16px">Today's Trades</div>
+      <div id="tradeLog"></div>
+    </div>
+
+    <!-- P&L -->
+    <div class="page" id="page-pnl">
+      <div id="pnlStats"></div>
+      <div class="chart-card">
+        <div class="cc-head"><span class="cc-title">P&amp;L Chart (Today)</span></div>
+        <div style="position:relative;height:200px">
+          <canvas id="pnlChart" role="img" aria-label="P&L chart"></canvas>
+        </div>
+      </div>
+      <div id="strategyParams"></div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end app -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════
+const SYMBOLS = {
+  'NIFTY50':    {label:'NIFTY 50',    base:24500, lot:50,  step:50},
+  'BANKNIFTY':  {label:'BANK NIFTY',  base:52000, lot:15,  step:100},
+  'SENSEX':     {label:'SENSEX',      base:80500, lot:10,  step:100},
+  'FINNIFTY':   {label:'FIN NIFTY',   base:23800, lot:40,  step:50},
+  'MIDCPNIFTY': {label:'MIDCAP NF',   base:12200, lot:75,  step:25},
+  'NIFTYIT':    {label:'NIFTY IT',    base:37500, lot:25,  step:50},
+  'RELIANCE':   {label:'RELIANCE',    base:2890,  lot:250, step:20},
+  'TCS':        {label:'TCS',         base:3980,  lot:150, step:20},
+  'HDFCBANK':   {label:'HDFC BANK',   base:1820,  lot:550, step:10},
+  'INFY':       {label:'INFOSYS',     base:1740,  lot:400, step:10},
+};
+
+let state = {
+  sym: 'NIFTY50',
+  tab: 'dashboard',
+  prices: {},
+  signals: {},
+  candles: {},
+  positions: [],
+  tradeLog: [],
+  pnlHistory: [],
+  capital: 50000,
+  chartInst: null,
+  pnlChartInst: null,
+};
+
+// ═══════════════════════════════════════
+//  SIMULATION
+// ═══════════════════════════════════════
+function r(mn,mx){return Math.random()*(mx-mn)+mn}
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v))}
+
+function initData(){
+  Object.keys(SYMBOLS).forEach(sym=>{
+    const b = SYMBOLS[sym].base;
+    state.prices[sym] = {price:b,open:b,high:b,low:b,prev:b,vol:0,change:0,pct:0};
+    state.candles[sym] = [];
+    let p = b;
+    for(let i=80;i>=0;i--){
+      const o=p, c=p*(1+r(-0.004,0.004));
+      const h=Math.max(o,c)*(1+r(0,0.002)), l=Math.min(o,c)*(1-r(0,0.002));
+      state.candles[sym].push({o,h,l,c,t:Date.now()-i*60000});
+      p=c;
+    }
+    state.prices[sym].price = p;
+    state.prices[sym].change = p - b;
+    state.prices[sym].pct = (p-b)/b*100;
+    state.prices[sym].high = Math.max(...state.candles[sym].map(c=>c.h));
+    state.prices[sym].low  = Math.min(...state.candles[sym].map(c=>c.l));
+  });
+  computeAllSignals();
+}
+
+function tick(){
+  const now = new Date();
+  const h=now.getHours(), m=now.getMinutes();
+  const inSession = (h===9&&m>=15)||(h>9&&h<15)||(h===15&&m<=15);
+  const vol = inSession ? 1 : 0.15;
+
+  Object.keys(SYMBOLS).forEach(sym=>{
+    const p = state.prices[sym], b = SYMBOLS[sym].base;
+    const delta = p.price * r(-0.0008,0.0008)*vol;
+    p.prev = p.price;
+    p.price = clamp(p.price+delta, b*0.88, b*1.12);
+    p.high = Math.max(p.high, p.price);
+    p.low  = Math.min(p.low,  p.price);
+    p.change = p.price - p.open;
+    p.pct = p.change/p.open*100;
+    p.vol = (p.vol||0)+Math.floor(r(50,400)*vol);
+
+    const cs = state.candles[sym];
+    cs.push({o:p.price,h:p.high,l:p.low,c:p.price,t:Date.now()});
+    if(cs.length>120) cs.shift();
+  });
+
+  // Update open positions LTP
+  state.positions.forEach(pos=>{
+    const ltp = state.prices[pos.sym]?.price || pos.entry;
+    const drift = r(-0.008,0.008);
+    pos.ltp = clamp(pos.ltp*(1+drift), pos.entry*0.5, pos.entry*2);
+    pos.pnl = (pos.ltp - pos.entry) * pos.qty * SYMBOLS[pos.sym].lot;
+    // Check TP/SL
+    const pnlPct = (pos.ltp-pos.entry)/pos.entry*100;
+    if(pnlPct >= 4 || pnlPct <= -2){
+      closePosition(pos, pnlPct >= 4 ? 'TARGET HIT' : 'STOP LOSS');
+    }
+  });
+
+  // PnL history
+  const totalPnl = state.positions.reduce((a,p)=>a+p.pnl,0)
+    + state.tradeLog.reduce((a,t)=>a+t.pnl,0);
+  state.pnlHistory.push({t:Date.now(), v:totalPnl});
+  if(state.pnlHistory.length>60) state.pnlHistory.shift();
+
+  computeAllSignals();
+  updateUI();
+}
+
+// ═══════════════════════════════════════
+//  INDICATORS
+// ═══════════════════════════════════════
+function calcEMA(data,p){
+  const k=2/(p+1); let e=data[0];
+  for(let i=1;i<data.length;i++) e=data[i]*k+e*(1-k);
+  return e;
+}
+function calcRSIArr(data,p){
+  const out=[]; let ag=0,al=0;
+  for(let i=1;i<=p&&i<data.length;i++){const d=data[i]-data[i-1];d>0?ag+=d:al-=d;}
+  ag/=p; al/=p;
+  out.push(100-100/(1+ag/Math.max(al,1e-9)));
+  for(let i=p+1;i<data.length;i++){
+    const d=data[i]-data[i-1], g=d>0?d:0, l=d<0?-d:0;
+    ag=(ag*(p-1)+g)/p; al=(al*(p-1)+l)/p;
+    out.push(100-100/(1+ag/Math.max(al,1e-9)));
+  }
+  return out.length?out:[50];
+}
+function calcADX(cs,p){
+  if(cs.length<p+1)return 15;
+  let dp=0,dm=0,tr=0;
+  for(let i=cs.length-p;i<cs.length;i++){
+    const prev=cs[i-1],curr=cs[i];
+    const hh=curr.h-prev.h, ll=prev.l-curr.l;
+    dp+=hh>ll&&hh>0?hh:0; dm+=ll>hh&&ll>0?ll:0;
+    tr+=Math.max(curr.h-curr.l,Math.abs(curr.h-prev.c),Math.abs(curr.l-prev.c));
+  }
+  const di=tr?100*dp/tr:0, dm2=tr?100*dm/tr:0;
+  return di+dm2?100*Math.abs(di-dm2)/(di+dm2):0;
+}
+function calcSupertrend(cs,p,m){
+  if(cs.length<2)return[cs[0]?.c||0,0];
+  const last=cs[cs.length-1];
+  const hl2=(last.h+last.l)/2;
+  let atr=0;
+  const n=Math.min(p,cs.length-1);
+  for(let i=cs.length-n;i<cs.length;i++){
+    atr+=Math.max(cs[i].h-cs[i].l,Math.abs(cs[i].h-(cs[i-1]||cs[i]).c),Math.abs(cs[i].l-(cs[i-1]||cs[i]).c));
+  }
+  atr/=n;
+  const upper=hl2+m*atr, lower=hl2-m*atr;
+  const dir=last.c<upper?1:-1;
+  return[dir>0?upper:lower,dir];
+}
+
+function computeAllSignals(){
+  Object.keys(SYMBOLS).forEach(sym=>{
+    const cs = state.candles[sym];
+    if(!cs||cs.length<15){state.signals[sym]={type:'wait',rsi:'--',adx:'--',ema200:'--',dir:0};return;}
+    const closes = cs.map(c=>c.c);
+    const rsiArr = calcRSIArr(closes,14);
+    const ema200 = calcEMA(closes, Math.min(200,closes.length));
+    const adx = calcADX(cs,14);
+    const [st,dir] = calcSupertrend(cs,10,3.0);
+    const rsi = rsiArr[rsiArr.length-1];
+    const prevRsi = rsiArr.length>1?rsiArr[rsiArr.length-2]:rsi;
+    const price = closes[closes.length-1];
+    const rsi_up=65, rsi_dn=35, adx_th=20;
+    const crossUp = prevRsi<rsi_up && rsi>=rsi_up;
+    const crossDn = prevRsi>rsi_dn && rsi<=rsi_dn;
+    const buy_ce = dir<0 && price>ema200 && adx>adx_th && crossUp;
+    const buy_pe = dir>0 && price<ema200 && adx>adx_th && crossDn;
+    const exit_ce = (rsi<50 && prevRsi>=50)||dir>0;
+    const exit_pe = (rsi>50 && prevRsi<=50)||dir<0;
+    state.signals[sym] = {
+      type:buy_ce?'ce':buy_pe?'pe':'wait',
+      exit_ce, exit_pe,
+      rsi:rsi.toFixed(1), adx:adx.toFixed(1),
+      ema200:ema200.toFixed(0), dir, st, price
+    };
+  });
+}
+
+// ═══════════════════════════════════════
+//  TRADING
+// ═══════════════════════════════════════
+function getATMStrike(sym){
+  const p = state.prices[sym].price;
+  const step = SYMBOLS[sym].step;
+  return Math.round(p/step)*step;
+}
+function getOptionPremium(sym, strike, type){
+  const p = state.prices[sym].price;
+  const dist = Math.abs(p-strike);
+  const base = Math.max(20, dist*0.07 + r(15,60));
+  return Math.round(base*(1+r(-0.05,0.05)));
+}
+function placeOrder(type){
+  const sym = state.sym;
+  const atm = getATMStrike(sym);
+  const premium = getOptionPremium(sym, atm, type);
+  const qty = 1;
+  const pos = {
+    id: Date.now(),
+    sym, type, strike:atm,
+    entry:premium, ltp:premium,
+    qty, pnl:0,
+    time: new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
+  };
+  state.positions.push(pos);
+  state.capital -= premium * qty * SYMBOLS[sym].lot;
+  showToast(`✅ BUY ${sym} ${atm} ${type} @ ₹${premium}`);
+  document.getElementById('tradeButtons').style.display='none';
+  document.getElementById('btnExitAll').style.display='block';
+  gotoTab('positions');
+}
+function closePosition(pos, reason){
+  const pnl = (pos.ltp - pos.entry) * pos.qty * SYMBOLS[pos.sym].lot;
+  state.capital += (pos.entry + (pos.ltp-pos.entry)) * pos.qty * SYMBOLS[pos.sym].lot;
+  state.tradeLog.unshift({
+    sym:`${pos.sym} ${pos.strike} ${pos.type}`,
+    entry:pos.entry, exit:Math.round(pos.ltp),
+    pnl:Math.round(pnl), reason,
+    time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
+  });
+  state.positions = state.positions.filter(p=>p.id!==pos.id);
+  showToast(`${pnl>=0?'✅':'❌'} ${reason}: ${pnl>=0?'+':''}₹${Math.round(pnl)}`);
+  if(state.tradeLog.length>20) state.tradeLog.pop();
+}
+function exitAll(){
+  [...state.positions].forEach(pos=>closePosition(pos,'MANUAL EXIT'));
+  showToast('All positions closed');
+}
+
+// ═══════════════════════════════════════
+//  UI
+// ═══════════════════════════════════════
+function fmt(n){return Math.round(n).toLocaleString('en-IN')}
+function fmtP(n){return n>=0?'+'+n.toFixed(2)+'%':n.toFixed(2)+'%'}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+function gotoTab(tab){
+  state.tab=tab;
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    const tabs=['dashboard','options','positions','pnl'];
+    el.classList.toggle('active',tabs[i]===tab);
+  });
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  renderPage(tab);
+}
+
+function updateUI(){
+  updateTicker();
+  updateSessionTime();
+  renderPage(state.tab);
+  updateCapital();
+}
+
+function updateCapital(){
+  const openPnl = state.positions.reduce((a,p)=>a+p.pnl,0);
+  const total = state.capital + openPnl;
+  document.getElementById('capitalDisplay').textContent = '₹ '+fmt(total);
+}
+
+function updateSessionTime(){
+  const now = new Date();
+  const h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
+  const ts=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} IST`;
+  document.getElementById('sessionTime').textContent=ts;
+  const inSession=(h===9&&m>=15)||(h>9&&h<15)||(h===15&&m<=15);
+  const el=document.getElementById('sessionStatus');
+  el.textContent=inSession?'MARKET OPEN':'MARKET CLOSED';
+  el.style.color=inSession?'#3fb950':'#f85149';
+}
+
+function updateTicker(){
+  const syms = Object.keys(SYMBOLS);
+  const html = [...syms,...syms].map(s=>{
+    const d=state.prices[s], up=d.pct>=0;
+    return `<div class="tick">
+      <span class="tick-sym">${s.replace('50','').replace('NIFTY','NF').substring(0,7)}</span>
+      <span class="tick-price ${up?'up':'dn'}">${fmt(d.price)}</span>
+      <span class="tick-chg ${up?'up':'dn'}">${fmtP(d.pct)}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('tickerTrack').innerHTML=html;
+}
+
+function symScrollHTML(id, activeId){
+  return `<div class="sym-scroll" id="${id}">
+    ${Object.keys(SYMBOLS).map(s=>
+      `<div class="sym-chip ${s===activeId?'active':''}" onclick="selectSym('${s}','${id}')">${SYMBOLS[s].label}</div>`
+    ).join('')}
+  </div>`;
+}
+
+function selectSym(sym, scrollId){
+  state.sym=sym;
+  renderPage(state.tab);
+}
+
+function renderPage(tab){
+  if(tab==='dashboard') renderDashboard();
+  else if(tab==='options') renderOptions();
+  else if(tab==='positions') renderPositions();
+  else if(tab==='pnl') renderPnL();
+}
+
+// ─── DASHBOARD ───
+function renderDashboard(){
+  const sym=state.sym, d=state.prices[sym], sig=state.signals[sym]||{type:'wait'};
+  const up=d.pct>=0;
+
+  // Symbol scroll
+  document.getElementById('page-dashboard').children[0].outerHTML;
+  const ss=document.getElementById('symScroll');
+  if(ss) ss.innerHTML=Object.keys(SYMBOLS).map(s=>
+    `<div class="sym-chip ${s===sym?'active':''}" onclick="selectSym('${s}','symScroll')">${SYMBOLS[s].label}</div>`
+  ).join('');
+
+  // Price hero
+  document.getElementById('priceHero').innerHTML=`
+    <div class="price-hero">
+      <div class="ph-top">
+        <div>
+          <div class="ph-name">${SYMBOLS[sym].label}</div>
+          <div class="ph-price">₹ ${fmt(d.price)}</div>
+        </div>
+        <div class="ph-change">
+          <div class="ph-pct ${up?'c-green':'c-red'}">${up?'▲':'▼'} ${Math.abs(d.pct).toFixed(2)}%</div>
+          <div class="ph-abs">${up?'+':''}${d.change.toFixed(0)}</div>
+        </div>
+      </div>
+      <div class="ph-stats">
+        <div class="phs"><div class="phs-l">Open</div><div class="phs-v">${fmt(d.open)}</div></div>
+        <div class="phs"><div class="phs-l">High</div><div class="phs-v c-green">${fmt(d.high)}</div></div>
+        <div class="phs"><div class="phs-l">Low</div><div class="phs-v c-red">${fmt(d.low)}</div></div>
+        <div class="phs"><div class="phs-l">Vol</div><div class="phs-v">${(d.vol/1000).toFixed(1)}K</div></div>
+      </div>
+    </div>`;
+
+  // Signal
+  let sigHTML='';
+  if(sig.type==='ce'){
+    sigHTML=`<div class="signal-box sig-ce">
+      <div class="sig-top"><span class="sig-title c-green">📈 BUY ATM CALL (CE)</span><span class="badge b-ce">ENTRY SIGNAL</span></div>
+      <div class="sig-detail">
+        <strong>Supertrend</strong> Bullish &nbsp;|&nbsp; <strong>RSI</strong> crossed above 65<br>
+        Price above <strong>EMA200</strong> &nbsp;|&nbsp; <strong>ADX</strong> ${sig.adx} (Trend active)<br>
+        Enter ATM CE · Target +4% · Stop Loss -2%
+      </div>
+    </div>`;
+  } else if(sig.type==='pe'){
+    sigHTML=`<div class="signal-box sig-pe">
+      <div class="sig-top"><span class="sig-title c-red">📉 BUY ATM PUT (PE)</span><span class="badge b-pe">ENTRY SIGNAL</span></div>
+      <div class="sig-detail">
+        <strong>Supertrend</strong> Bearish &nbsp;|&nbsp; <strong>RSI</strong> crossed below 35<br>
+        Price below <strong>EMA200</strong> &nbsp;|&nbsp; <strong>ADX</strong> ${sig.adx} (Trend active)<br>
+        Enter ATM PE · Target +4% · Stop Loss -2%
+      </div>
+    </div>`;
+  } else {
+    sigHTML=`<div class="signal-box sig-wait">
+      <div class="sig-top"><span class="sig-title c-gray">⏳ WATCHING — NO SIGNAL</span><span class="badge b-wait">STANDBY</span></div>
+      <div class="sig-detail">All 4 conditions not yet met. Monitoring ${SYMBOLS[sym].label}...<br>
+        <strong>RSI</strong> ${sig.rsi} &nbsp;|&nbsp; <strong>ADX</strong> ${sig.adx} &nbsp;|&nbsp; <strong>EMA200</strong> ${sig.ema200}
+      </div>
+    </div>`;
+  }
+  document.getElementById('signalBox').innerHTML=sigHTML;
+
+  // Exit alert
+  let exitHTML='';
+  if(sig.exit_ce||sig.exit_pe){
+    exitHTML=`<div class="exit-box">
+      <div class="exit-icon">⚠️</div>
+      <div class="exit-text">
+        <strong>EXIT SIGNAL TRIGGERED</strong><br>
+        ${sig.exit_ce?'Exit CE: RSI < 50 or Supertrend turned bearish.':''}
+        ${sig.exit_pe?'Exit PE: RSI > 50 or Supertrend turned bullish.':''}
+      </div>
+    </div>`;
+  }
+  document.getElementById('exitAlert').innerHTML=exitHTML;
+
+  // Indicators
+  const dirBull = sig.dir<0;
+  document.getElementById('indRow').innerHTML=`
+    <div class="ind-card"><div class="ind-l">RSI (14)</div>
+      <div class="ind-v ${+sig.rsi>60?'c-red':+sig.rsi<40?'c-green':'c-yellow'}">${sig.rsi}</div>
+      <div class="ind-sub ${+sig.rsi>65?'c-red':+sig.rsi<35?'c-green':'c-gray'}">${+sig.rsi>65?'Overbought':+sig.rsi<35?'Oversold':'Neutral'}</div>
+    </div>
+    <div class="ind-card"><div class="ind-l">ADX (14)</div>
+      <div class="ind-v ${+sig.adx>25?'c-green':+sig.adx>20?'c-yellow':'c-red'}">${sig.adx}</div>
+      <div class="ind-sub ${+sig.adx>20?'c-green':'c-gray'}">${+sig.adx>25?'Strong trend':+sig.adx>20?'Trend forming':'Weak/Range'}</div>
+    </div>
+    <div class="ind-card"><div class="ind-l">Supertrend</div>
+      <div class="ind-v ${dirBull?'c-green':'c-red'}">${dirBull?'BULLISH':'BEARISH'}</div>
+      <div class="ind-sub ${dirBull?'c-green':'c-red'}">${dirBull?'▲ Uptrend':'▼ Downtrend'}</div>
+    </div>
+    <div class="ind-card"><div class="ind-l">EMA 200</div>
+      <div class="ind-v c-blue">${sig.ema200}</div>
+      <div class="ind-sub ${d.price>+sig.ema200?'c-green':'c-red'}">${d.price>+sig.ema200?'Price above':'Price below'}</div>
+    </div>`;
+
+  // Chart
+  drawPriceChart();
+}
+
+// ─── OPTIONS ───
+function renderOptions(){
+  const sym=state.sym, sig=state.signals[sym]||{type:'wait'};
+  const p=state.prices[sym].price, step=SYMBOLS[sym].step;
+  const atm=Math.round(p/step)*step;
+
+  const ss=document.getElementById('symScrollOpts');
+  if(ss) ss.innerHTML=Object.keys(SYMBOLS).map(s=>
+    `<div class="sym-chip ${s===sym?'active':''}" onclick="selectSym('${s}','symScrollOpts')">${SYMBOLS[s].label}</div>`
+  ).join('');
+
+  // Options chain
+  let chainHTML=`<div class="section-head">Options Chain — ${SYMBOLS[sym].label}</div>
+    <div class="oc-header">
+      <div style="color:#3fb950">CALL (CE)</div>
+      <div style="text-align:center">STRIKE</div>
+      <div style="text-align:right;color:#f85149">PUT (PE)</div>
+    </div>`;
+  for(let d=-2;d<=2;d++){
+    const strike=atm+d*step;
+    const dist=Math.abs(p-strike);
+    const base=Math.max(20,dist*0.07+r(15,50));
+    const ce=Math.round(base*(1+r(-0.05,0.05)));
+    const pe=Math.round(base*(1+r(-0.05,0.05)));
+    const isATM=d===0;
+    chainHTML+=`<div class="oc-row ${isATM?'atm':''}">
+      <div><span class="oc-ce">₹${ce}</span><span class="oc-sub">IV: ${r(14,22).toFixed(1)}%</span></div>
+      <div class="oc-strike">${strike.toLocaleString()}<span class="oc-strike-label">${isATM?'ATM':d<0?`${Math.abs(d)} ITM`:`${d} OTM`}</span></div>
+      <div style="text-align:right"><span class="oc-pe">₹${pe}</span><span class="oc-sub" style="display:block;text-align:right">IV: ${r(14,22).toFixed(1)}%</span></div>
+    </div>`;
+  }
+  document.getElementById('optionsChain').innerHTML=chainHTML;
+
+  // Trade card
+  const ce=Math.round(Math.max(20,r(40,90)));
+  const pe=Math.round(Math.max(20,r(40,90)));
+  const lot=SYMBOLS[sym].lot;
+  document.getElementById('tradeCard').innerHTML=`
+    <div class="trade-card">
+      <div class="tc-title">Suggested Trade — ${sig.type.toUpperCase()!=='WAIT'?'Signal Active':'Monitoring'}</div>
+      <div class="tc-row"><span class="tc-key">Symbol</span><span class="tc-val">${SYMBOLS[sym].label}</span></div>
+      <div class="tc-row"><span class="tc-key">ATM Strike</span><span class="tc-val">${atm.toLocaleString()}</span></div>
+      <div class="tc-row"><span class="tc-key">CE Premium</span><span class="tc-val c-green">₹ ${ce}</span></div>
+      <div class="tc-row"><span class="tc-key">PE Premium</span><span class="tc-val c-red">₹ ${pe}</span></div>
+      <div class="tc-row"><span class="tc-key">Lot Size</span><span class="tc-val">${lot} shares</span></div>
+      <div class="tc-row"><span class="tc-key">CE Cost (1 lot)</span><span class="tc-val">₹ ${(ce*lot).toLocaleString()}</span></div>
+      <div class="tc-row"><span class="tc-key">Target / SL</span><span class="tc-val"><span class="c-green">+4%</span> / <span class="c-red">-2%</span></span></div>
+      <div class="tc-row"><span class="tc-key">Signal</span><span class="tc-val ${sig.type==='ce'?'c-green':sig.type==='pe'?'c-red':'c-gray'}">${sig.type==='ce'?'▲ BUY CE':sig.type==='pe'?'▼ BUY PE':'⏳ WAIT'}</span></div>
+    </div>`;
+
+  document.getElementById('tradeButtons').style.display='flex';
+  document.getElementById('btnExitAll').style.display=state.positions.length?'block':'none';
+  document.getElementById('btnBuyCE').textContent=`BUY CE ₹${ce}`;
+  document.getElementById('btnBuyPE').textContent=`BUY PE ₹${pe}`;
+}
+
+// ─── POSITIONS ───
+function renderPositions(){
+  const openPnl = state.positions.reduce((a,p)=>a+p.pnl,0);
+  const logPnl  = state.tradeLog.reduce((a,t)=>a+t.pnl,0);
+  const totalPnl= openPnl+logPnl;
+  const cls=totalPnl>0?'pnl-pos':totalPnl<0?'pnl-neg':'pnl-neu';
+  document.getElementById('pnlBanner').innerHTML=`
+    <div class="pnl-banner ${cls}">
+      <div>
+        <div class="pnl-label">Total P&L (Today)</div>
+        <div class="pnl-val ${totalPnl>=0?'c-green':'c-red'}">${totalPnl>=0?'+':''}₹${fmt(totalPnl)}</div>
+        <div class="pnl-sub">Open: ₹${fmt(openPnl)} | Realised: ₹${fmt(logPnl)}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="pnl-label">Capital</div>
+        <div style="font-size:18px;font-weight:700;color:#e6edf3">₹${fmt(state.capital)}</div>
+        <div class="pnl-sub">${state.positions.length} open</div>
+      </div>
+    </div>`;
+
+  const openHTML = state.positions.length ? state.positions.map(pos=>{
+    const pnlPct=(pos.pnl/(pos.entry*pos.qty*SYMBOLS[pos.sym].lot)*100);
+    return `<div class="pos-card">
+      <div class="pc-left">
+        <div class="pc-sym">${pos.sym} ${pos.strike} <span class="tag ${pos.type==='CE'?'tag-ce':'tag-pe'}">${pos.type}</span></div>
+        <div class="pc-meta">Entry ₹${pos.entry} · Qty ${pos.qty}×${SYMBOLS[pos.sym].lot}<br>${pos.time} · Target +4% · SL -2%</div>
+      </div>
+      <div class="pc-right">
+        <div class="pc-pnl ${pos.pnl>=0?'c-green':'c-red'}">${pos.pnl>=0?'+':''}₹${fmt(pos.pnl)}</div>
+        <div class="pc-ltp">LTP ₹${Math.round(pos.ltp)} (${pnlPct>=0?'+':''}${pnlPct.toFixed(1)}%)</div>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty">No open positions.<br>Go to Options tab to trade.</div>`;
+  document.getElementById('openPositions').innerHTML=openHTML;
+
+  const logHTML = state.tradeLog.length ? `<div style="background:#161b22;border:1px solid #21262d;border-radius:12px;padding:12px">
+    ${state.tradeLog.map(t=>`
+    <div class="log-item">
+      <div><div class="li-sym">${t.sym}</div><div class="li-time">${t.time} · ${t.reason}</div></div>
+      <div class="li-pnl ${t.pnl>=0?'c-green':'c-red'}">${t.pnl>=0?'+':''}₹${fmt(t.pnl)}</div>
+    </div>`).join('')}
+  </div>` : `<div class="empty">No completed trades yet.</div>`;
+  document.getElementById('tradeLog').innerHTML=logHTML;
+}
+
+// ─── P&L ───
+function renderPnL(){
+  const logPnl=state.tradeLog.reduce((a,t)=>a+t.pnl,0);
+  const wins=state.tradeLog.filter(t=>t.pnl>0).length;
+  const total=state.tradeLog.length;
+  const wr=total?Math.round(wins/total*100):0;
+  const avgWin=wins?state.tradeLog.filter(t=>t.pnl>0).reduce((a,t)=>a+t.pnl,0)/wins:0;
+  document.getElementById('pnlStats').innerHTML=`
+    <div class="ind-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
+      <div class="ind-card"><div class="ind-l">Realised</div><div class="ind-v ${logPnl>=0?'c-green':'c-red'}" style="font-size:14px">${logPnl>=0?'+':''}₹${fmt(logPnl)}</div></div>
+      <div class="ind-card"><div class="ind-l">Win Rate</div><div class="ind-v c-blue" style="font-size:14px">${wr}%</div></div>
+      <div class="ind-card"><div class="ind-l">Trades</div><div class="ind-v" style="font-size:14px">${total}</div></div>
+      <div class="ind-card"><div class="ind-l">Avg Win</div><div class="ind-v c-green" style="font-size:14px">₹${fmt(avgWin)}</div></div>
+    </div>`;
+  drawPnLChart();
+  document.getElementById('strategyParams').innerHTML=`
+    <div style="background:#161b22;border:1px solid #21262d;border-radius:14px;padding:14px">
+      <div class="section-head" style="margin-top:0">Strategy Config</div>
+      <div class="tc-row"><span class="tc-key">Supertrend</span><span class="tc-val">Period 10 · Mult 3.0</span></div>
+      <div class="tc-row"><span class="tc-key">RSI</span><span class="tc-val">14 · Bull >65 · Bear <35</span></div>
+      <div class="tc-row"><span class="tc-key">EMA Filter</span><span class="tc-val">200-period</span></div>
+      <div class="tc-row"><span class="tc-key">ADX Threshold</span><span class="tc-val c-yellow">>20</span></div>
+      <div class="tc-row"><span class="tc-key">Session</span><span class="tc-val">09:15 – 15:15 IST</span></div>
+      <div class="tc-row"><span class="tc-key">Target / SL</span><span class="tc-val"><span class="c-green">+4%</span> / <span class="c-red">-2%</span></span></div>
+      <div class="tc-row"><span class="tc-key">Initial Capital</span><span class="tc-val">₹50,000</span></div>
+    </div>`;
+}
+
+// ─── CHARTS ───
+function setTF(tf, btn){
+  document.querySelectorAll('.tf').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  drawPriceChart();
+}
+
+function drawPriceChart(){
+  const ctx=document.getElementById('priceChart');
+  if(!ctx)return;
+  if(state.chartInst){state.chartInst.destroy();state.chartInst=null;}
+  const cs=state.candles[state.sym]||[];
+  const last=cs.slice(-35);
+  const closes=last.map(c=>Math.round(c.c));
+  const labels=last.map((_,i)=>`${i+1}`);
+  let ema=[]; let e=closes[0], k=2/10;
+  closes.forEach(v=>{e=v*k+e*(1-k);ema.push(Math.round(e));});
+  const minV=Math.min(...closes)*0.9995;
+  const maxV=Math.max(...closes)*1.0005;
+  state.chartInst=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Price',data:closes,borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,0.07)',borderWidth:2,pointRadius:0,tension:0.3,fill:true},
+      {label:'EMA9',data:ema,borderColor:'#f0883e',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,4]}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:0},
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,callbacks:{label:ctx=>`₹${ctx.parsed.y.toLocaleString()}`}}},
+      scales:{
+        x:{ticks:{display:false},grid:{color:'rgba(33,38,45,0.8)'},border:{color:'#21262d'}},
+        y:{min:minV,max:maxV,ticks:{color:'#8b949e',font:{size:10},callback:v=>v.toLocaleString()},grid:{color:'rgba(33,38,45,0.8)'},border:{color:'#21262d'}}
+      }
+    }
+  });
+}
+
+function drawPnLChart(){
+  const ctx=document.getElementById('pnlChart');
+  if(!ctx)return;
+  if(state.pnlChartInst){state.pnlChartInst.destroy();state.pnlChartInst=null;}
+  const data=state.pnlHistory.map(p=>Math.round(p.v));
+  const labels=data.map((_,i)=>`${i+1}`);
+  const positive=data[data.length-1]>=0;
+  state.pnlChartInst=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{
+      label:'P&L',data,
+      borderColor:positive?'#3fb950':'#f85149',
+      backgroundColor:positive?'rgba(63,185,80,0.1)':'rgba(248,81,73,0.1)',
+      borderWidth:2,pointRadius:0,tension:0.3,fill:true
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:0},
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{display:false},grid:{color:'rgba(33,38,45,0.8)'},border:{color:'#21262d'}},
+        y:{ticks:{color:'#8b949e',font:{size:10},callback:v=>'₹'+v.toLocaleString()},grid:{color:'rgba(33,38,45,0.8)'},border:{color:'#21262d'}}
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════
+initData();
+updateUI();
+setInterval(tick, 2000);
+setInterval(updateSessionTime, 1000);
+</script>
+</body>
+</html>
